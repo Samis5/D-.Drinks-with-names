@@ -1,0 +1,30 @@
+from flask import Flask
+import requests
+
+app = Flask(__name__)
+
+@app.route('/')
+def hello():
+    response = requests.get("https://boozeapi.com/api/v1/cocktails")
+
+    if response.status_code == 200:
+        raw = response.json()
+        cocktails = raw["data"]
+
+        resp = ""
+
+        for drink in cocktails:
+            name = drink.get("name", "Unknown drink")
+            image = drink.get("image")
+
+            if image:
+                resp += f"""
+                <div style="margin-bottom: 30px;">
+                    <h3>{name}</h3>
+                    <img src="{image}" width="300">
+                </div>
+                """
+
+        return resp
+
+    return "Error loading cocktails"
