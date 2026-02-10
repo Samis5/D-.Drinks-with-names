@@ -1,0 +1,320 @@
+from flask import Flask
+import requests, random
+
+app = Flask(__name__)
+
+REVIEWS = [
+    ("Mária", "Super osviežujúci, presne podľa môj gusta! 🍹", 5),
+    ("Peter", "Chuť bola dobrá, ale trocha moc sladké.", 4),
+    ("Katka", "Výborné! Určite si dám znova.", 5),
+    ("Jano", "Dobrý, ale nie je to môj štýl.", 3),
+    ("Lenka", "Pekne vyzerá a chutí ešte lepšie.", 5),
+    ("Martin", "Za mňa 4/5, chýbalo mi trochu kyslosti.", 4),
+    ("Zuzka", "Toto je top! Veľmi dobre vyvážené.", 5),
+    ("Tomas", "Skvelé na večer s priateľmi.", 4),
+    ("Nina", "Krásna chuť, ale bolo to trochu silné.", 4),
+    ("Rasto", "Odporúčam, výborné osvieženie.", 5)
+]
+
+@app.route('/')
+def hello():
+    r = requests.get("https://boozeapi.com/api/v1/cocktails")
+    if r.status_code != 200:
+        return "Error"
+
+    html = """
+    <html><head>
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Montserrat:wght@300&display=swap');
+
+    body{
+      margin:0;padding:20px;font-family:Montserrat;
+      color:#f5e6b7;
+      background: radial-gradient(circle at top,#1b1b1b,#000);
+      overflow-x:hidden;
+    }
+
+    /* ORNAMENTY + PATTERN */
+    body::before{
+      content:"";
+      position:fixed; top:0; left:0; width:100%; height:100%;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255,215,0,0.08), transparent 60%),
+        radial-gradient(circle at 80% 30%, rgba(255,255,255,0.05), transparent 60%),
+        repeating-linear-gradient(45deg, rgba(255,215,0,0.05) 0 10px, transparent 10px 20px),
+        radial-gradient(circle at 50% 70%, rgba(255,255,255,0.05), transparent 60%);
+      pointer-events:none;
+      z-index:-1;
+    }
+
+    /* PARTICLES (svetielka) */
+    .particle{
+      position:fixed; width:6px; height:6px; border-radius:50%;
+      background: rgba(255,215,0,0.8);
+      box-shadow: 0 0 12px rgba(255,215,0,0.8);
+      animation: floaty 6s ease-in-out infinite;
+      pointer-events:none;
+      z-index:0;
+    }
+    @keyframes floaty{
+      0% {transform: translateY(0) scale(0.7);}
+      50% {transform: translateY(-60px) scale(1.1);}
+      100% {transform: translateY(0) scale(0.7);}
+    }
+
+    h1{
+      font-family:Playfair Display;text-align:center;
+      background:linear-gradient(90deg,#f7d07a,#f5e6b7,#d4af37);
+      -webkit-background-clip:text;color:transparent;
+      margin-bottom:30px;
+      position:relative; z-index:1;
+    }
+
+    .d{
+      display:flex;gap:20px;
+      background:rgba(255,255,255,0.06);
+      border:1px solid rgba(212,175,55,0.4);
+      border-radius:16px;
+      padding:18px;margin:18px 0;
+      backdrop-filter:blur(6px);
+      transition:.3s;
+      position:relative;
+      overflow:hidden;
+      z-index:1;
+    }
+
+    /* GLOW pri hover (neón) */
+    .d:hover{
+      transform:translateY(-5px);
+      box-shadow: 0 0 25px rgba(255,215,0,0.35), 0 15px 35px rgba(0,0,0,0.5);
+      border-color: rgba(255,215,0,0.55);
+    }
+
+    .img-wrap{
+      position:relative;width:300px;height:200px;
+      border-radius:14px; overflow:hidden;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+    }
+
+    img{width:100%; height:100%; object-fit:cover; display:block;}
+
+    .curtain{
+      position:absolute; top:0; left:0; width:100%; height:100%;
+      display:flex; overflow:hidden; border-radius:14px;
+      pointer-events:none;
+      box-shadow: inset 0 0 25px rgba(0,0,0,0.6);
+      transform: translateZ(0);
+    }
+    .curtain div{
+      width:50%; height:100%;
+      background:
+        linear-gradient(90deg, rgba(255,255,255,0.9), rgba(255,255,255,0) 60%),
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.18) 0 6px, rgba(0,0,0,0.12) 6px 12px),
+        linear-gradient(90deg, #b08a2e, #f5e6b7, #b08a2e);
+      transform: translateX(0);
+      transition: transform 0.9s cubic-bezier(.2,.8,.2,1);
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.6);
+    }
+    .curtain.open div:first-child{transform: translateX(-100%);}
+    .curtain.open div:last-child{transform: translateX(100%);}
+
+    .rope{
+      position:absolute; right:-42px; top:35%;
+      width:76px; height:76px;
+      border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #fff, #f7d26b 40%, #b58b2e);
+      box-shadow: 0 0 15px rgba(255,255,255,0.25), inset 0 0 12px rgba(0,0,0,0.4);
+      cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      font-weight:bold;
+      border: 2px solid rgba(212,175,55,0.8);
+      transition: transform .15s;
+    }
+    .rope:active{transform: scale(0.95) translateY(2px);}
+
+    .rope::before{
+      content:"";
+      position:absolute; left:50%; top:-95px;
+      width:6px; height:95px;
+      background: linear-gradient(#f7d26b, #b58b2e);
+      border-radius: 3px;
+      box-shadow: inset 0 0 8px rgba(0,0,0,0.3);
+    }
+
+    .info h3{
+      margin:0 0 10px;
+      font-family:Playfair Display;
+      background:linear-gradient(90deg,#f7d07a,#f5e6b7,#d4af37);
+      -webkit-background-clip:text;color:transparent;
+    }
+
+    .stars{color:#f7d07a;margin:6px 0;}
+    .r{padding:12px;border-radius:12px;background:rgba(0,0,0,0.35);
+       border:1px solid rgba(212,175,55,0.25);}
+
+    .btn{
+      margin-top:10px;padding:8px 12px;border-radius:12px;
+      border:1px solid rgba(212,175,55,0.5);
+      background: rgba(255,255,255,0.06);
+      color:#f5e6b7;
+      cursor:pointer;
+      transition:.2s;
+      display:none;
+    }
+    .btn.show{display:inline-block;}
+
+    .modal{
+      display:none;position:fixed;top:0;left:0;width:100%;height:100%;
+      background:rgba(0,0,0,0.85);justify-content:center;align-items:center;
+      backdrop-filter:blur(4px);
+      z-index:9999;
+    }
+    .modal.open{display:flex;}
+
+    .box{
+      background:rgba(20,20,20,0.9);
+      border:1px solid rgba(212,175,55,0.5);
+      border-radius:18px;
+      padding:20px;
+      max-width:800px;
+      max-height:80vh;
+      overflow:auto;
+      transform: translateY(-30px);
+      animation: slideIn .4s forwards;
+      z-index:10000;
+    }
+    @keyframes slideIn{to {transform: translateY(0);}}
+
+    .modal img{
+      width:100%;
+      border-radius:14px;
+      border:1px solid rgba(212,175,55,0.6);
+    }
+    .close{position:absolute;top:20px;right:30px;font-size:30px;color:#f5e6b7;cursor:pointer;}
+
+    .rev{
+      margin-top:15px;padding:12px;
+      border:1px solid rgba(212,175,55,0.3);
+      border-radius:12px;
+      background:rgba(255,255,255,0.04);
+    }
+    </style>
+    </head><body>
+    <h1>🍸 Koktejly</h1>
+
+    <!-- PARTICLES -->
+    <div id="particles"></div>
+
+    <audio id="clickSound">
+      <source src="https://www.soundjay.com/button/sounds/button-16.mp3" type="audio/mpeg">
+    </audio>
+    """
+
+    for i, d in enumerate(r.json()["data"]):
+        if not d.get("image"):
+            continue
+
+        name = d.get("name","Unknown")
+        recipe = d.get("recipe") or d.get("instructions") or "Nie je k dispozícii."
+        rating = 3 + (i % 3)
+        stars = "★" * rating + "☆" * (5-rating)
+
+        html += f"""
+        <div class="d">
+          <div class="img-wrap">
+            <img src="{d['image']}">
+            <div class="curtain" id="c{i}">
+              <div></div><div></div>
+            </div>
+            <div class="rope" onclick="pullRope(event, {i})">⟲</div>
+          </div>
+          <div class="info">
+            <h3>{name}</h3>
+            <div class="stars">{stars}</div>
+            <div class="r"><b>Recept:</b> {recipe[:120]}...</div>
+
+            <button class="btn" id="b{i}"
+              data-name="{name}"
+              data-img="{d['image']}"
+              data-recipe="{recipe}">
+              Zobraziť detail
+            </button>
+          </div>
+        </div>
+        """
+
+    html += """
+    <div id="modal" class="modal" onclick="closeModal()">
+      <div class="box" onclick="event.stopPropagation()">
+        <div class="close" onclick="closeModal()">×</div>
+        <h2 id="mname"></h2>
+        <img id="mimg">
+        <p id="mrecipe"></p>
+        <div id="reviews"></div>
+      </div>
+    </div>
+
+    <script>
+      const reviews = [
+        {name:"Mária", text:"Super osviežujúci, presne podľa môj gusta! 🍹", rating:5},
+        {name:"Peter", text:"Chuť bola dobrá, ale trocha moc sladké.", rating:4},
+        {name:"Katka", text:"Výborné! Určite si dám znova.", rating:5},
+        {name:"Jano", text:"Dobrý, ale nie je to môj štýl.", rating:3},
+        {name:"Lenka", text:"Pekne vyzerá a chutí ešte lepšie.", rating:5},
+        {name:"Martin", text:"Za mňa 4/5, chýbalo mi trochu kyslosti.", rating:4},
+        {name:"Zuzka", text:"Toto je top! Veľmi dobre vyvážené.", rating:5},
+        {name:"Tomas", text:"Skvelé na večer s priateľmi.", rating:4},
+        {name:"Nina", text:"Krásna chuť, ale bolo to trochu silné.", rating:4},
+        {name:"Rasto", text:"Odporúčam, výborné osvieženie.", rating:5}
+      ];
+
+      function pullRope(e, idx){
+        e.stopPropagation();
+        document.getElementById(`c${idx}`).classList.add('open');
+        document.getElementById(`b${idx}`).classList.add('show');
+
+        document.getElementById("clickSound").currentTime = 0;
+        document.getElementById("clickSound").play();
+      }
+
+      document.querySelectorAll('.btn').forEach(b => {
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          document.getElementById('mname').innerText = b.dataset.name;
+          document.getElementById('mimg').src = b.dataset.img;
+          document.getElementById('mrecipe').innerText = b.dataset.recipe;
+
+          // 5 recenzií
+          const shuffled = reviews.sort(() => 0.5 - Math.random());
+          const revs = shuffled.slice(0, 5);
+
+          document.getElementById('reviews').innerHTML =
+            "<h3 style='margin-top:20px;'>Recenzie</h3>" +
+            revs.map(r=>`<div class='rev'><b>${r.name}</b> — ${"★".repeat(r.rating)}${"☆".repeat(5-r.rating)}<br>${r.text}</div>`).join("");
+
+          document.getElementById('modal').classList.add('open');
+        });
+      });
+
+      function closeModal(){
+        document.getElementById('modal').classList.remove('open');
+      }
+
+      // PARTICLES GENERATOR
+      const particles = document.getElementById("particles");
+      for(let i=0;i<40;i++){
+        const p = document.createElement("div");
+        p.classList.add("particle");
+        p.style.left = Math.random()*100 + "vw";
+        p.style.top = Math.random()*100 + "vh";
+        p.style.animationDelay = Math.random()*5 + "s";
+        p.style.opacity = Math.random()*0.8;
+        particles.appendChild(p);
+      }
+    </script>
+    </body></html>
+    """
+    return html
+
+if __name__ == "__main__":
+    app.run(debug=True)
